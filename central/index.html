@@ -547,13 +547,14 @@
                     ['rotinas', 'Rotinas'], ['relatorios', 'Relatórios'], ['projetos', 'Projetos'], ['agenda', 'Agenda'], ['votacao', 'Votação'], ['trigold', 'TRI GOLD'], ['solicitacoes', 'Solicitações'], ['links', 'Atalhos'], ['config', '⚙ Configurações']];
   const ABAS_SOL = [['solicitacoes', 'Solicitações'], ['relatorios', 'Relatórios'], ['links', 'Atalhos']];
   const TODAS_VIEWS = ['geral', 'semana', 'demandas', 'chamados', 'rotinas', 'relatorios', 'projetos', 'agenda', 'votacao', 'trigold', 'solicitacoes', 'links', 'config'];
-  const abasDo = () => (D.usuario.perfil === 'SOLICITANTE' ? ABAS_SOL : ABAS_ADM).filter(a => (a[0] !== 'config' || D.config) && (a[0] !== 'relatorios' || D.relatorios) && (a[0] !== 'votacao' || D.votacao) && (a[0] !== 'trigold' || D.trigold));
+  const ABAS_RK = [['trigold', 'Ranking TRI GOLD']];
+  const abasDo = () => (D.usuario.perfil === 'RANKING' ? ABAS_RK : D.usuario.perfil === 'SOLICITANTE' ? ABAS_SOL : ABAS_ADM).filter(a => (a[0] !== 'config' || D.config) && (a[0] !== 'relatorios' || D.relatorios) && (a[0] !== 'votacao' || D.votacao) && (a[0] !== 'trigold' || D.trigold));
 
   function iniciar(){
     $('areaTxt').textContent = D.area;
-    const per = { ADMIN: 'Administrador', GESTOR: 'Gestor', SOLICITANTE: 'Solicitante' }[D.usuario.perfil];
+    const per = { ADMIN: 'Administrador', GESTOR: 'Gestor', SOLICITANTE: 'Solicitante', RANKING: 'Ranking TRI GOLD' }[D.usuario.perfil];
     $('quemTxt').textContent = D.usuario.nome + ' · ' + per + ' · ' + SEM[dow(D.hoje)] + ', ' + brA(D.hoje);
-    $('tagLeitura').classList.toggle('hidden', D.usuario.perfil !== 'GESTOR');
+    $('tagLeitura').classList.toggle('hidden', D.usuario.perfil !== 'GESTOR' && D.usuario.perfil !== 'RANKING');
     if (!abasDo().some(a => a[0] === aba)) aba = abasDo()[0][0];
     renderAbas(); renderTudo(); mostrar('app'); irAba(aba, true);
     SYNC = new Date(); relogio();
@@ -605,7 +606,7 @@
     const bt = k => `<button class="aba ${k === aba ? 'on' : ''}" data-aba="${k}"><svg viewBox="0 0 24 24">${ICO[k] || ''}</svg>${esc(tem[k].replace(/^⚙ /, ''))}${n[k] ? `<b class="${alerta[k] ? 'alerta' : ''}">${n[k]}</b>` : ''}</button>`;
     let html = '';
     GRUPOS.forEach(([g, ks], gi) => { const vis = ks.filter(k => tem[k]); if (!vis.length) return;
-      if (gi === GRUPOS.length - 1) html += '<div class="sep"></div>'; else if (g && D.usuario.perfil !== 'SOLICITANTE') html += `<div class="grupo">${g}</div>`;
+      if (gi === GRUPOS.length - 1) html += '<div class="sep"></div>'; else if (g && D.usuario.perfil !== 'SOLICITANTE' && D.usuario.perfil !== 'RANKING') html += `<div class="grupo">${g}</div>`;
       html += vis.map(bt).join(''); });
     const soltos = Object.keys(tem).filter(k => !GRUPOS.some(g => g[1].indexOf(k) >= 0)); html += soltos.map(bt).join('');
     if (D.usuario.perfil === 'GESTOR') html += `<button class="aba acionar" data-acao="acionar"><svg viewBox="0 0 24 24">${ICO.acionar}</svg>Acionar o BI</button>`;
@@ -613,7 +614,7 @@
   }
   function renderTudo(){
     if (D.demandas) { renderGeral(); renderSemana(); renderDemandas(); renderChamados(); renderRotinas(); renderProjetos(); renderAgenda(); }
-    renderSolicitacoes(); renderLinks();
+    if (D.usuario.perfil !== 'RANKING') { renderSolicitacoes(); renderLinks(); }
     if (D.relatorios) renderRelatorios();
     if (D.config) renderConfig();
     if (D.votacao) renderVotacao();
@@ -1376,12 +1377,12 @@
   }
 
   /* ---------- Configurações (só ADMIN) ---------- */
-  const PERFIL_TXT = { ADMIN: 'Administrador · edita tudo', GESTOR: 'Gestor · vê tudo, sem editar', SOLICITANTE: 'Solicitante · formulários e pedidos' };
+  const PERFIL_TXT = { ADMIN: 'Administrador · edita tudo', GESTOR: 'Gestor · vê tudo, sem editar', SOLICITANTE: 'Solicitante · formulários e pedidos', RANKING: 'Ranking TRI GOLD · só vê os rankings' };
   const TG_TXT = { SUPERVISOR: 'Supervisor · valida as fotos do time', AGENCIA: 'Validador SPOT · 1ª validação da agência', BKO: 'BKO · double check das aprovadas', GESTOR: 'Gestor · só consulta', ADMIN: 'Administrador' };
   const AG_TXT = { SUPERVISOR: 'Supervisor', LIDER: 'Líder' };
   function etiquetas(u){
     const t = [];
-    if (u.perfil) t.push(`<span class="tag t-tipo" style="--c:var(--acc)">Central · ${esc(u.perfil === 'SOLICITANTE' ? 'Solicitante' : u.perfil === 'ADMIN' ? 'Admin' : 'Gestor')}</span>`);
+    if (u.perfil) t.push(`<span class="tag t-tipo" style="--c:var(--acc)">Central · ${esc(u.perfil === 'SOLICITANTE' ? 'Solicitante' : u.perfil === 'ADMIN' ? 'Admin' : u.perfil === 'RANKING' ? 'Ranking' : 'Gestor')}</span>`);
     if (u.trigold) t.push(`<span class="tag" style="--c:var(--amarelo)">TRI GOLD · ${esc(u.trigold === 'BKO' ? 'BKO' : u.trigold.charAt(0) + u.trigold.slice(1).toLowerCase())}</span>`);
     if (u.agenda) t.push(`<span class="tag" style="--c:var(--teal)">Agenda · ${AG_TXT[u.agenda]}</span>`);
     return t.join('') || '<span class="tag t-tipo">sem ferramenta</span>';
@@ -1398,7 +1399,7 @@
   ];
   function renderConfig(){
     const C = D.config, L = C.listas;
-    const cor = { ADMIN: 'var(--acc)', GESTOR: 'var(--amarelo)', SOLICITANTE: 'var(--teal)' };
+    const cor = { ADMIN: 'var(--acc)', GESTOR: 'var(--amarelo)', SOLICITANTE: 'var(--teal)', RANKING: 'var(--verde)' };
     const us = C.usuarios.slice().sort((a, b) => (b.ativo - a.ativo) || a.nome.localeCompare(b.nome, 'pt-BR'));
     const dias = (k) => `<select id="cfg_${k}">${SEM.map((s, i) => `<option value="${i}" ${String(C.valores[k] || (k === 'AgendaDiaAbertura' ? 4 : 5)) === String(i) ? 'selected' : ''}>${s}</option>`).join('')}</select>`;
     $('v-config').innerHTML = `
@@ -1669,6 +1670,14 @@
     const T = D.trigold || {};
     if (!T.ligado) { $('v-trigold').innerHTML = `<div class="aviso">O acompanhamento da campanha aparece aqui quando a planilha do app TRI GOLD estiver ligada. Cole o link dela em <b>⚙ Configurações › Ligações</b>, no campo <b>"Planilha da TRI GOLD"</b>, salve e toque em ↻.</div>`; return; }
     if (T.erro) { $('v-trigold').innerHTML = `<div class="aviso">${esc(T.erro)}</div>`; return; }
+    if (T.soRanking) {   // perfil RANKING: só os rankings e a premiação
+      const P = T.premiacao || {};
+      $('v-trigold').innerHTML = `<div class="secao">${esc(T.titulo || 'Campanha TRI GOLD')} · resultados</div>
+        <div class="ajuda">Pontos aprovados nas 2 etapas de validação. Gôndola ${T.pontosTipo.GONDOLA} · geladeira ${T.pontosTipo.GELADEIRA} · ilha ${T.pontosTipo.ILHA} pontos. Elegível a partir de ${(T.minimo || 0).toLocaleString('pt-BR')} pts.${P.total ? ' Premiação prevista: <b>' + reais(P.total) + '</b>.' : ''}</div>
+        ${premiacaoHtml(T)}
+        <div class="ajuda" style="margin-top:10px">Atualizado ${br(T.atualizado)} às ${T.atualizado.slice(11, 16)} · parcial, muda conforme as fotos são validadas.</div>`;
+      return;
+    }
     const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
     const validos = T.total - T.duplicadas, decididos = T.aprovadas + T.repSup + T.repBko;
     const kp = (cls, t, v, sub, p) => `<div class="kpi ${cls}" style="cursor:default"><span>${t}</span><b>${v}</b><small>${sub}</small>${p != null ? `<i class="kbar"><u style="width:${p}%"></u></i>` : ''}</div>`;
