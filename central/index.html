@@ -307,6 +307,7 @@
     body.desk.menu-off .menu{transform:translateX(-102%)}
   }
   .fundo{z-index:47} .folha{z-index:48}
+  .rkbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .tabela-tg{width:100%;border-collapse:collapse;font-size:13px;min-width:620px}
   #v-trigold .secao{white-space:normal}
   .tag.tm-DIRETOS,.tag.tm-SPOT{border:0;font-weight:900;letter-spacing:1px}
@@ -1612,6 +1613,63 @@
   /* ---------- TRI GOLD (só ADMIN e GESTOR) ---------- */
   const TIPO_TG = { GONDOLA: 'Ponta de gôndola', GELADEIRA: 'Porta de geladeira', ILHA: 'Ilha' };
   const reais = n => 'R$ ' + Number(n || 0).toLocaleString('pt-BR');
+  /* ===== Perfil RANKING: time completo, fotos reprovadas e downloads ===== */
+  function rkFiltro(){ return (window.RK_BUSCA || '').toLowerCase(); }
+  function rkTimeHtml(T){
+    const lista = (T.time || []), q = rkFiltro(), st = window.RK_ST || '';
+    const situ = p => p.elegivel ? 'Elegível' : p.pontos > 0 ? 'Pontuando' : p.envios > 0 ? 'Enviou, sem aprovação' : 'Não participou';
+    const cor = { 'Elegível': 'var(--verde)', 'Pontuando': 'var(--amarelo)', 'Enviou, sem aprovação': '#ff9f43', 'Não participou': 'var(--vermelho)' };
+    const cont = {}; lista.forEach(p => { const k = situ(p); cont[k] = (cont[k] || 0) + 1; });
+    const vis = lista.filter(p => (!st || situ(p) === st) && (!q || (p.colab + ' ' + p.equipe + ' ' + p.supervisor + ' ' + p.uf).toLowerCase().indexOf(q) >= 0));
+    return `<div class="ajuda">Todos os promotores cadastrados na campanha, com quem já participou e quem ainda não. Elegível = ${(T.minimo || 500).toLocaleString('pt-BR')} pts aprovados ou mais.</div>
+      <div class="rkbar" id="rkSt" style="margin-top:10px"><button class="chip ${!st ? 'on' : ''}" data-st="">Todos (${lista.length})</button>${Object.keys(cor).map(k => `<button class="chip ${st === k ? 'on' : ''}" data-st="${k}">${k} (${cont[k] || 0})</button>`).join('')}
+      <input id="rkBusca" type="search" placeholder="Buscar promotor, equipe, UF..." value="${esc(window.RK_BUSCA || '')}" style="flex:1;min-width:200px"></div>
+      <div class="bloco" style="margin-top:10px;overflow-x:auto"><table class="tabela-tg"><tr><th>Promotor</th><th>Time</th><th>Equipe</th><th>UF</th><th>Envios</th><th>Aprovados</th><th>Pontos</th><th>Em validação</th><th>Reprovadas</th><th>Situação</th></tr>
+      ${vis.map(p => `<tr><td><b>${esc(p.colab)}</b></td><td>${tmTag(p.time)}</td><td>${esc(p.equipe || '—')}${p.soInd ? ' <small style="color:var(--sub)">(só individual)</small>' : ''}</td><td>${esc(p.uf || '')}</td>
+        <td>${p.envios}</td><td>${p.aprovadas}</td><td class="mono" style="color:#fff;font-weight:700">${p.pontos.toLocaleString('pt-BR')}</td><td>${p.potencial ? '+' + p.potencial.toLocaleString('pt-BR') : '—'}</td><td>${p.reprovadas || '—'}</td>
+        <td><span style="color:${cor[situ(p)]};font-weight:700">${situ(p)}</span>${!p.elegivel && p.pontos > 0 ? ` <small style="color:var(--sub)">faltam ${p.falta.toLocaleString('pt-BR')}</small>` : ''}</td></tr>`).join('') || '<tr><td colspan="10">Ninguém encontrado.</td></tr>'}
+      </table></div>`;
+  }
+  function rkRepHtml(T){
+    const lista = (T.reprovadas || []).slice().sort((a, b) => (b.data || '').localeCompare(a.data || '')), q = rkFiltro();
+    const vis = lista.filter(r => !q || (r.colab + ' ' + r.pdv + ' ' + r.equipe + ' ' + r.rede + ' ' + r.uf).toLowerCase().indexOf(q) >= 0);
+    const TIPO = { GONDOLA: 'Gôndola', GELADEIRA: 'Geladeira', ILHA: 'Ilha' };
+    return `<div class="ajuda">Pontos extras reprovados na validação (supervisor/agência ou BKO). Toque na foto para abrir em tamanho real.</div>
+      <div class="rkbar" style="margin-top:10px"><input id="rkBusca" type="search" placeholder="Buscar promotor, loja, equipe..." value="${esc(window.RK_BUSCA || '')}" style="flex:1;min-width:200px"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:10px">
+      ${vis.map(r => `<div class="bloco" style="padding:10px">
+        <div style="display:flex;gap:6px;overflow-x:auto">${(r.fotos || []).slice(0, 3).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" referrerpolicy="no-referrer" style="height:150px;width:auto;max-width:220px;border-radius:8px;object-fit:cover;background:#0b0e14"></a>`).join('') || '<small style="color:var(--sub)">sem foto</small>'}</div>
+        <div style="margin-top:8px"><b>${esc(r.colab)}</b> ${tmTag(r.time)}</div>
+        <div style="font-size:12.5px;color:var(--sub);margin-top:3px;line-height:1.4">${esc(r.pdv)}${r.uf ? ' · ' + esc(r.uf) : ''}<br>${TIPO[r.tipo] || esc(r.tipo)} · ${br(r.data)} · equipe ${esc(r.equipe || '—')}</div>
+        <div style="margin-top:6px"><span class="tag" style="background:rgba(255,59,92,.15);color:#ff8fa3">Reprovada · ${esc(r.etapa)}</span></div></div>`).join('') || '<div class="ajuda">Nenhuma foto reprovada.</div>'}
+      </div>`;
+  }
+  function rkCsv(nome, cab, linhas){
+    const q = v => { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    const txt = '﻿' + [cab].concat(linhas).map(l => l.map(q).join(';')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }));
+    a.download = nome + ' - ' + (D.hoje || '') + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function rkBaixar(qual){
+    const T = D.trigold, P = T.premiacao || {}, n = v => String(v == null ? '' : v).replace('.', ',');
+    if (qual === 'time') return rkCsv('TRI GOLD - Time completo', ['Promotor', 'Time', 'Equipe', 'Supervisor', 'Líder', 'UF', 'Envios', 'Aprovados', 'Pontos', 'Em validação (pts)', 'Reprovadas', 'Elegível', 'Faltam (pts)'],
+      (T.time || []).map(p => [p.colab, p.time, p.equipe, p.supervisor, p.lider, p.uf, p.envios, p.aprovadas, p.pontos, p.potencial, p.reprovadas, p.elegivel ? 'SIM' : 'NÃO', p.falta]));
+    if (qual === 'rep') return rkCsv('TRI GOLD - Fotos reprovadas', ['Data', 'Semana', 'Promotor', 'Time', 'Equipe', 'UF', 'Loja', 'Código PDV', 'Rede', 'Tipo', 'Pontos', 'Reprovada por', 'Validador', 'Quando', 'Fotos'],
+      (T.reprovadas || []).map(r => [r.data, r.semana, r.colab, r.time, r.equipe, r.uf, r.pdv, r.cod, r.rede, r.tipo, r.pontos, r.etapa, r.por, r.quando, (r.fotos || []).join(' ')]));
+    const linhas = [];
+    (P.brasil || []).slice(0, Math.max(3, (P.premiosBrasil || []).length)).forEach(p => linhas.push(['Top Brasil', p.posicao, p.colab, p.time, p.equipe, p.uf, p.pontos, '', p.premio || '']));
+    (P.grupos || []).filter(g => !g.soIndividual).forEach(g => linhas.push(['Média por equipe', g.posicao, g.lider, g.time, g.lider, '', g.soma, n(g.media), g.premio || '']));
+    (P.supervisores || []).forEach(g => linhas.push(['Melhor supervisor DIRETOS', g.posicao, g.supervisor, 'DIRETOS', '', '', g.soma, n(g.media), g.premio || (g.vencedor ? 'a definir' : '')]));
+    (P.grupos || []).forEach(g => g.ranking.forEach(p => linhas.push(['Top 5 por equipe', p.posicao, p.colab, p.time, g.lider, p.uf, p.pontos, '', p.premio || (p.elegivel ? '' : 'faltam ' + p.falta)])));
+    rkCsv('TRI GOLD - Rankings', ['Ranking', 'Posição', 'Nome', 'Time', 'Equipe', 'UF', 'Pontos', 'Média', 'Prêmio (R$)'], linhas);
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-rk]'); if (a) { window.RK_ABA = a.dataset.rk; window.RK_BUSCA = ''; window.RK_ST = ''; renderTrigold(); return; }
+    const s2 = e.target.closest('#rkSt [data-st]'); if (s2) { window.RK_ST = s2.dataset.st; renderTrigold(); return; }
+    const b = e.target.closest('[data-rkbaixar]'); if (b) rkBaixar(b.dataset.rkbaixar);
+  });
+  document.addEventListener('input', e => { if (e.target.id === 'rkBusca') { window.RK_BUSCA = e.target.value; const pos = e.target.selectionStart; renderTrigold(); const i = document.getElementById('rkBusca'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
+
   const tmTag = t => `<span class="tag tm-${t === 'SPOT' ? 'SPOT' : 'DIRETOS'}">${t === 'SPOT' ? 'SPOT' : 'DIRETOS'}</span>`;
   function premiacaoHtml(T){
     const P = T.premiacao;
@@ -1670,9 +1728,18 @@
     const T = D.trigold || {};
     if (!T.ligado) { $('v-trigold').innerHTML = `<div class="aviso">O acompanhamento da campanha aparece aqui quando a planilha do app TRI GOLD estiver ligada. Cole o link dela em <b>⚙ Configurações › Ligações</b>, no campo <b>"Planilha da TRI GOLD"</b>, salve e toque em ↻.</div>`; return; }
     if (T.erro) { $('v-trigold').innerHTML = `<div class="aviso">${esc(T.erro)}</div>`; return; }
-    if (T.soRanking) {   // perfil RANKING: só os rankings e a premiação
+    if (T.soRanking) {   // perfil RANKING: rankings, time completo e fotos reprovadas (só leitura, com download)
       const P = T.premiacao || {};
-      $('v-trigold').innerHTML = `<div class="secao">${esc(T.titulo || 'Campanha TRI GOLD')} · resultados</div>
+      const RA = window.RK_ABA || 'rank';
+      const abasRk = `<div class="rkbar" id="rkAbas" style="margin:6px 0 12px">${[['rank', 'Rankings'], ['time', 'Time completo (' + (T.time || []).length + ')'], ['rep', 'Fotos reprovadas (' + (T.reprovadas || []).length + ')']]
+        .map(([k, n]) => `<button class="chip ${RA === k ? 'on' : ''}" data-rk="${k}">${n}</button>`).join('')}
+        <button class="chip" data-rkbaixar="${RA}" style="margin-left:auto;border-color:rgba(34,211,122,.5);color:#9ff0c5">⬇ Baixar ${RA === 'rank' ? 'rankings' : RA === 'time' ? 'time completo' : 'reprovadas'} (Excel)</button></div>`;
+      if (RA !== 'rank') {
+        $('v-trigold').innerHTML = `<div class="secao">${esc(T.titulo || 'Campanha TRI GOLD')} · ${RA === 'time' ? 'time completo' : 'fotos reprovadas'}</div>${abasRk}` + (RA === 'time' ? rkTimeHtml(T) : rkRepHtml(T)) +
+          `<div class="ajuda" style="margin-top:10px">Atualizado ${br(T.atualizado)} às ${T.atualizado.slice(11, 16)}.</div>`;
+        return;
+      }
+      $('v-trigold').innerHTML = `<div class="secao">${esc(T.titulo || 'Campanha TRI GOLD')} · resultados</div>${abasRk}
         <div class="ajuda">Pontos aprovados nas 2 etapas de validação. Gôndola ${T.pontosTipo.GONDOLA} · geladeira ${T.pontosTipo.GELADEIRA} · ilha ${T.pontosTipo.ILHA} pontos. Elegível a partir de ${(T.minimo || 0).toLocaleString('pt-BR')} pts.${P.total ? ' Premiação prevista: <b>' + reais(P.total) + '</b>.' : ''}</div>
         ${premiacaoHtml(T)}
         <div class="ajuda" style="margin-top:10px">Atualizado ${br(T.atualizado)} às ${T.atualizado.slice(11, 16)} · parcial, muda conforme as fotos são validadas.</div>`;
