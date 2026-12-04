@@ -1617,17 +1617,33 @@
   const reais = n => 'R$ ' + Number(n || 0).toLocaleString('pt-BR');
   /* ===== Perfil RANKING: time completo, fotos reprovadas e downloads ===== */
   function rkFiltro(){ return (window.RK_BUSCA || '').toLowerCase(); }
+  /* Participação: total de promotores do roteiro (DIRETOS + SPOT) x quem já enviou ponto extra */
+  function rkResumoHtml(T){
+    const C = T.cobertura; if (!C || !C.total) return '';
+    const n = v => Number(v || 0).toLocaleString('pt-BR'), pc = v => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+    const tm = t => C.porTime && C.porTime[t] ? C.porTime[t] : { total: 0, participando: 0, pct: 0, elegiveis: 0 };
+    const k = (cls, t, v, sub, p) => `<div class="kpi ${cls}" style="cursor:default;min-height:96px"><span>${t}</span><b>${v}</b><small>${sub}</small>${p != null ? `<i class="kbar"><u style="width:${Math.min(100, p)}%"></u></i>` : ''}</div>`;
+    const rot = C.fonte === 'roteiro';
+    return `<div class="kpis" style="margin-top:4px;margin-bottom:6px">
+      ${k('k-navy', rot ? 'Promotores no roteiro' : 'Promotores na campanha', n(C.total), 'DIRETOS ' + n(tm('DIRETOS').total) + ' · SPOT ' + n(tm('SPOT').total))}
+      ${k('k-teal', 'Participando', pc(C.pct), n(C.participando) + ' de ' + n(C.total) + ' · DIRETOS ' + pc(tm('DIRETOS').pct) + ' · SPOT ' + pc(tm('SPOT').pct), C.pct)}
+      ${k('k-verde', 'Elegíveis (mín. ' + n(T.minimo || 500) + ' pts)', n(C.elegiveis), pc(C.pctElegiveis) + ' do ' + (rot ? 'roteiro' : 'time'), C.pctElegiveis)}
+      ${k('k-verm', 'Não participaram', n(C.total - C.participando), 'nenhum envio até agora')}
+    </div>${rot ? '' : '<div class="ajuda">Para calcular a participação sobre <b>todos</b> os promotores, cole o roteiro do mês na aba <b>Roteiro</b> da planilha TRI GOLD.</div>'}`;
+  }
   function rkTimeHtml(T){
-    const lista = (T.time || []), q = rkFiltro(), st = window.RK_ST || '';
+    const tmF = window.RK_TM || '', lista = (T.time || []).filter(p => !tmF || (tmF === 'SPOT' ? p.time === 'SPOT' : p.time !== 'SPOT')), q = rkFiltro(), st = window.RK_ST || '';
     const situ = p => p.elegivel ? 'Elegível' : p.pontos > 0 ? 'Pontuando' : p.envios > 0 ? 'Enviou, sem aprovação' : 'Não participou';
     const cor = { 'Elegível': 'var(--verde)', 'Pontuando': 'var(--amarelo)', 'Enviou, sem aprovação': '#ff9f43', 'Não participou': 'var(--vermelho)' };
     const cont = {}; lista.forEach(p => { const k = situ(p); cont[k] = (cont[k] || 0) + 1; });
-    const vis = lista.filter(p => (!st || situ(p) === st) && (!q || (p.colab + ' ' + p.equipe + ' ' + p.supervisor + ' ' + p.uf).toLowerCase().indexOf(q) >= 0));
-    return `<div class="ajuda">Todos os promotores cadastrados na campanha, com quem já participou e quem ainda não. Elegível = ${(T.minimo || 500).toLocaleString('pt-BR')} pts aprovados ou mais.</div>
+    const vis = lista.filter(p => (!st || situ(p) === st) && (!q || (p.colab + ' ' + p.equipe + ' ' + p.supervisor + ' ' + p.uf + ' ' + p.time).toLowerCase().indexOf(q) >= 0));
+    const rot = T.cobertura && T.cobertura.fonte === 'roteiro';
+    return `${rkResumoHtml(T)}<div class="ajuda">${rot ? 'Todos os promotores DIRETOS e SPOT do roteiro, mais quem enviou ponto extra sem estar no roteiro' : 'Todos os promotores cadastrados na campanha'}, com quem já participou e quem ainda não. Elegível = ${(T.minimo || 500).toLocaleString('pt-BR')} pts aprovados ou mais.</div>
+      <div class="rkbar" id="rkTm" style="margin-top:10px">${[['', 'DIRETOS + SPOT'], ['DIRETOS', 'Só DIRETOS'], ['SPOT', 'Só SPOT']].map(([v, t]) => `<button class="chip ${tmF === v ? 'on' : ''}" data-tm="${v}">${t}</button>`).join('')}</div>
       <div class="rkbar" id="rkSt" style="margin-top:10px"><button class="chip ${!st ? 'on' : ''}" data-st="">Todos (${lista.length})</button>${Object.keys(cor).map(k => `<button class="chip ${st === k ? 'on' : ''}" data-st="${k}">${k} (${cont[k] || 0})</button>`).join('')}
       <input id="rkBusca" type="search" placeholder="Buscar promotor, equipe, UF..." value="${esc(window.RK_BUSCA || '')}" style="flex:1;min-width:200px"></div>
       <div class="bloco" style="margin-top:10px;overflow-x:auto"><table class="tabela-tg"><tr><th>Promotor</th><th>Time</th><th>Equipe</th><th>UF</th><th>Envios</th><th>Aprovados</th><th>Pontos</th><th>Em validação</th><th>Reprovadas</th><th>Situação</th></tr>
-      ${vis.map(p => `<tr><td><b>${esc(p.colab)}</b></td><td>${tmTag(p.time)}</td><td>${esc(p.equipe || '—')}${p.soInd ? ' <small style="color:var(--sub)">(só individual)</small>' : ''}</td><td>${esc(p.uf || '')}</td>
+      ${vis.map(p => `<tr><td><b>${esc(p.colab)}</b>${rot && !p.noRoteiro ? ' <small style="color:var(--amarelo)">· não está no roteiro</small>' : ''}${rot && !p.noCadastro ? ' <small style="color:var(--sub)">· sem cadastro na campanha</small>' : ''}</td><td>${tmTag(p.time)}</td><td>${esc(p.equipe || '—')}${p.soInd ? ' <small style="color:var(--sub)">(só individual)</small>' : ''}</td><td>${esc(p.uf || '')}</td>
         <td>${p.envios}</td><td>${p.aprovadas}</td><td class="mono" style="color:#fff;font-weight:700">${p.pontos.toLocaleString('pt-BR')}</td><td>${p.potencial ? '+' + p.potencial.toLocaleString('pt-BR') : '—'}</td><td>${p.reprovadas || '—'}</td>
         <td><span style="color:${cor[situ(p)]};font-weight:700">${situ(p)}</span>${!p.elegivel && p.pontos > 0 ? ` <small style="color:var(--sub)">faltam ${p.falta.toLocaleString('pt-BR')}</small>` : ''}</td></tr>`).join('') || '<tr><td colspan="10">Ninguém encontrado.</td></tr>'}
       </table></div>`;
@@ -1655,7 +1671,7 @@
       s.onload = () => window.ExcelJS ? ok(window.ExcelJS) : erro(new Error('ExcelJS')); s.onerror = () => { _xlLib = null; erro(new Error('ExcelJS')); }; document.head.appendChild(s); });
     return _xlLib;
   }
-  const XF = { int: '#,##0', dec: '#,##0.0', rs: '"R$" #,##0', data: 'dd/mm/yyyy', txt: '@' };
+  const XF = { int: '#,##0', dec: '#,##0.0', rs: '"R$" #,##0', data: 'dd/mm/yyyy', txt: '@', pct: '0.0%' };
   const xlData = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/); return m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0))) : (v || null); };
   /* planilhas: [{ nome, cols: [{ t: título, f: formato (int/dec/rs/data/link), w: largura }], linhas: [[...]] }] */
   async function xlBaixar(arquivo, planilhas){
@@ -1702,16 +1718,21 @@
     if (qual === 'individual') { const L = [];
       (P.grupos || []).forEach(g => g.ranking.forEach(p => L.push([g.lider + (g.soIndividual ? ' (só individual)' : ''), g.time, p.posicao, p.colab, p.uf, p.aprovadas, p.gondolas, p.pontos, p.potencial || 0, p.elegivel ? 'SIM' : 'NÃO', p.elegivel ? null : p.falta, p.premio || null])));
       return { nome: 'Ranking por equipe', cols: [C_('Equipe'), C_('Time'), C_('Posição', 'int'), C_('Promotor'), C_('UF'), C_('Aprovados', 'int'), C_('Gôndolas', 'int'), C_('Pontos', 'int'), C_('Em validação (pts)', 'int'), C_('Elegível'), C_('Faltam (pts)', 'int'), C_('Prêmio', 'rs')], linhas: L }; }
-    if (qual === 'time') return { nome: 'Time completo', cols: [C_('Promotor'), C_('Time'), C_('Equipe'), C_('Supervisor'), C_('Líder'), C_('UF'), C_('Envios', 'int'), C_('Aprovados', 'int'), C_('Pontos', 'int'), C_('Em validação (pts)', 'int'), C_('Reprovadas', 'int'), C_('Situação'), C_('Faltam (pts)', 'int')],
+    if (qual === 'resumo') { const C = T.cobertura; if (!C || !C.total) return null;
+      const lin = (t, x) => [t, x.total, x.participando, x.total ? x.participando / x.total : 0, x.total - x.participando, x.elegiveis, x.total ? x.elegiveis / x.total : 0];
+      return { nome: 'Participação', cols: [C_('Time'), C_(C.fonte === 'roteiro' ? 'Promotores no roteiro' : 'Promotores na campanha', 'int'), C_('Participando', 'int'), C_('% participação', 'pct'), C_('Não participaram', 'int'), C_('Elegíveis', 'int'), C_('% elegíveis', 'pct')],
+        linhas: [lin('DIRETOS', C.porTime.DIRETOS), lin('SPOT', C.porTime.SPOT), lin('TOTAL', C)] }; }
+    if (qual === 'time') { const rot = T.cobertura && T.cobertura.fonte === 'roteiro';
+      return { nome: 'Time completo', cols: [C_('Promotor'), C_('Time'), C_('Equipe'), C_('Supervisor'), C_('Líder'), C_('UF'), C_('Envios', 'int'), C_('Aprovados', 'int'), C_('Pontos', 'int'), C_('Em validação (pts)', 'int'), C_('Reprovadas', 'int'), C_('Situação'), C_('Faltam (pts)', 'int')].concat(rot ? [C_('No roteiro'), C_('Lojas no roteiro', 'int'), C_('No cadastro da campanha')] : []),
       linhas: (T.time || []).map(p => [p.colab, p.time, p.equipe, p.supervisor, p.lider, p.uf, p.envios, p.aprovadas, p.pontos, p.potencial || 0, p.reprovadas || 0,
-        p.elegivel ? 'Elegível' : p.pontos > 0 ? 'Pontuando' : p.envios > 0 ? 'Enviou, sem aprovação' : 'Não participou', p.elegivel ? null : p.falta]) };
+        p.elegivel ? 'Elegível' : p.pontos > 0 ? 'Pontuando' : p.envios > 0 ? 'Enviou, sem aprovação' : 'Não participou', p.elegivel ? null : p.falta].concat(rot ? [p.noRoteiro ? 'SIM' : 'NÃO', p.lojas || null, p.noCadastro ? 'SIM' : 'NÃO'] : [])) }; }
     if (qual === 'rep') return { nome: 'Fotos reprovadas', cols: [C_('Data', 'data', 12), C_('Semana', 'data', 12), C_('Promotor'), C_('Time'), C_('Equipe'), C_('UF'), C_('Loja', null, 44), C_('Código PDV', 'txt'), C_('Rede'), C_('Tipo'), C_('Pontos', 'int'), C_('Reprovada por'), C_('Validador'), C_('Quando', 'data', 12), C_('Foto 1', 'link', 12), C_('Foto 2', 'link', 12), C_('Foto 3', 'link', 12)],
       linhas: (T.reprovadas || []).map(r => [r.data, r.semana, r.colab, r.time, r.equipe, r.uf, r.pdv, r.cod, r.rede, TP[r.tipo] || r.tipo, r.pontos, r.etapa, r.por, r.quando, (r.fotos || [])[0], (r.fotos || [])[1], (r.fotos || [])[2]]) };
   }
   const RK_NOMES = { brasil: 'Top Brasil', equipes: 'Média por equipe', supervisores: 'Melhor supervisor DIRETOS', individual: 'Ranking por equipe', time: 'Time completo', rep: 'Fotos reprovadas' };
   function rkBaixar(qual, bt){
     const P = (D.trigold || {}).premiacao || {};
-    const lista = qual === 'rank' ? ['brasil', 'equipes', 'supervisores', 'individual'].filter(k => k !== 'brasil' || (P.premiosBrasil || []).length).filter(k => k !== 'supervisores' || (P.supervisores || []).length) : [qual];
+    const lista = qual === 'time' ? ['resumo', 'time'] : qual === 'rank' ? ['resumo', 'brasil', 'equipes', 'supervisores', 'individual'].filter(k => k !== 'brasil' || (P.premiosBrasil || []).length).filter(k => k !== 'supervisores' || (P.supervisores || []).length) : [qual];
     const abas = lista.map(rkPlanilha).filter(Boolean);
     if (!abas.length) return;
     if (bt) { bt.disabled = true; bt.dataset.txt = bt.innerHTML; bt.innerHTML = 'Gerando…'; }
@@ -1720,8 +1741,9 @@
   }
   const rkBt = q => `<button class="rkx" data-rkbaixar="${q}" title="Baixar este ranking em Excel">⬇ Excel</button>`;
   document.addEventListener('click', e => {
-    const a = e.target.closest('[data-rk]'); if (a) { window.RK_ABA = a.dataset.rk; window.RK_BUSCA = ''; window.RK_ST = ''; renderTrigold(); return; }
+    const a = e.target.closest('[data-rk]'); if (a) { window.RK_ABA = a.dataset.rk; window.RK_BUSCA = ''; window.RK_ST = ''; window.RK_TM = ''; renderTrigold(); return; }
     const s2 = e.target.closest('#rkSt [data-st]'); if (s2) { window.RK_ST = s2.dataset.st; renderTrigold(); return; }
+    const s3 = e.target.closest('#rkTm [data-tm]'); if (s3) { window.RK_TM = s3.dataset.tm; renderTrigold(); return; }
     const b = e.target.closest('[data-rkbaixar]'); if (b && !b.disabled) rkBaixar(b.dataset.rkbaixar, b);
   });
   document.addEventListener('input', e => { if (e.target.id === 'rkBusca') { window.RK_BUSCA = e.target.value; const pos = e.target.selectionStart; renderTrigold(); const i = document.getElementById('rkBusca'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
@@ -1797,6 +1819,7 @@
       }
       $('v-trigold').innerHTML = `<div class="secao">${esc(T.titulo || 'Campanha TRI GOLD')} · resultados</div>${abasRk}
         <div class="ajuda">Pontos aprovados nas 2 etapas de validação. Gôndola ${T.pontosTipo.GONDOLA} · geladeira ${T.pontosTipo.GELADEIRA} · ilha ${T.pontosTipo.ILHA} pontos. Elegível a partir de ${(T.minimo || 0).toLocaleString('pt-BR')} pts.${P.total ? ' Premiação prevista: <b>' + reais(P.total) + '</b>.' : ''}</div>
+        ${rkResumoHtml(T)}
         ${premiacaoHtml(T)}
         <div class="ajuda" style="margin-top:10px">Atualizado ${br(T.atualizado)} às ${T.atualizado.slice(11, 16)} · parcial, muda conforme as fotos são validadas.</div>`;
       return;
@@ -1810,6 +1833,7 @@
         ${kp('k-teal', 'Validação concluída', pct(decididos, validos) + '%', decididos + ' de ' + validos + ' envios válidos', pct(decididos, validos))}
         ${T.premiacao && T.premiacao.participantes ? kp('k-verde', 'Elegíveis (mín. ' + (T.minimo || 0).toLocaleString('pt-BR') + ' pts)', T.premiacao.elegiveis.DIRETOS + T.premiacao.elegiveis.SPOT,
           'DIRETOS ' + T.premiacao.elegiveis.DIRETOS + ' de ' + T.premiacao.participantes.DIRETOS + ' · SPOT ' + T.premiacao.elegiveis.SPOT + ' de ' + T.premiacao.participantes.SPOT) : ''}
+        ${T.cobertura && T.cobertura.total ? kp('k-teal', 'Participação', T.cobertura.pct.toLocaleString('pt-BR') + '%', T.cobertura.participando + ' de ' + T.cobertura.total + ' promotores ' + (T.cobertura.fonte === 'roteiro' ? 'do roteiro' : 'da campanha'), T.cobertura.pct) : ''}
         ${kp('k-navy', 'Aguardam 1ª validação', T.pendSup, 'supervisor (DIRETOS) · agência (SPOT)')}
         ${kp('k-cinza', 'Aguardam BKO', T.pendBko, 'double check')}
         ${kp('k-verm', 'Reprovadas', T.repSup + T.repBko, T.repSup + ' na 1ª validação · ' + T.repBko + ' BKO')}
