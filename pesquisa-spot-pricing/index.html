@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pesquisa de Preço · Catupiry</title>
+<title>Pesquisa Spot · Pricing | Catupiry®</title>
 <meta name="theme-color" content="#003a70">
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -231,7 +231,7 @@
   <div class="lTopo">
     <div class="hd"><img data-logo alt="Catupiry"><div class="m">A MARCA<br>QUE CONECTA<br>GERAÇÕES</div></div>
     <div class="kick">Merchandising · Catupiry®</div>
-    <h1 id="tituloLogin">Pesquisa<br>de preço</h1>
+    <h1 id="tituloLogin">Pesquisa Spot<br>Pricing</h1>
     <p>Colete o <b>preço regular</b> e o <b>preço promocionado</b> das pizzas Catupiry e dos concorrentes.</p>
   </div>
   <div class="onda"></div>
@@ -244,7 +244,7 @@
     <div class="wrap">
       <div class="topo">
         <img data-logo alt="">
-        <div class="t"><small>Pesquisa de preço</small><b id="tituloApp">Pizzas</b><span id="quem"></span></div>
+        <div class="t"><small>Pesquisa Spot · Pricing</small><b id="tituloApp">Pizzas</b><span id="quem"></span></div>
 
       </div>
       <div class="abas">
@@ -292,8 +292,7 @@
         <button class="chip" data-f="falta">Faltam responder</button>
       </div>
       <div id="listaItens"></div>
-      <div class="sec">Observações</div>
-      <textarea class="in" id="obs" placeholder="Opcional: ruptura, tabloide, preço por clube/app, etc."></textarea>
+      <textarea id="obs" class="hidden"></textarea>
       <div class="espaco"></div>
     </div>
 
@@ -414,7 +413,7 @@
 
   function abrirApp(){
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
-    $('tituloApp').textContent = D.config.titulo.replace(/^Pesquisa de Preço\s*·\s*/i, '') || 'Pizzas';
+    $('tituloApp').textContent = D.config.titulo.replace(/^Pesquisa (de Preço|Spot)( · Pricing)?\s*·\s*/i, '') || 'Pizzas';
     $('quem').textContent = 'Merchandising · Catupiry®';
     $('avisoEncerrada').classList.toggle('hidden', D.config.ativa);
     $('nEnv').textContent = D.coletas.length; montaUf();
@@ -450,19 +449,22 @@
   function renderLojas(){
     const q = norm($('buscaLoja').value.trim()), L = D.lojas;
     let lista, titulo = '';
-    if (!q) { lista = POS ? L.filter(l => distL(l) < 30000).sort((a, b) => distL(a) - distL(b)).slice(0, 20) : []; titulo = lista.length ? 'Lojas perto de você' : ''; }
+    if (!q) {
+      const perto = POS ? L.filter(l => distL(l) < 30000).sort((a, b) => distL(a) - distL(b)) : [];
+      if (perto.length) { lista = perto; titulo = 'Lojas perto de você'; }
+      else { lista = L.slice().sort((a, b) => a[4].localeCompare(b[4]) || a[1].localeCompare(b[1], 'pt-BR')); titulo = 'Todas as lojas · busque pelo nome, rede, cidade ou código'; }
+    }
     else { const t = q.split(/\s+/); lista = L.filter(l => { const s = norm(l.slice(0, 6).join(' ')); return t.every(x => s.indexOf(x) >= 0); });
       lista.sort((a, b) => (POS ? distL(a) - distL(b) : 0) || a[1].localeCompare(b[1], 'pt-BR')); }
     const mostra = lista.slice(0, 60);
     let h = '';
     if (!L.length) h = '<div class="card vazio">Nenhuma loja cadastrada. Use “Não achei a loja na lista”.</div>';
-    else if (!q && !lista.length) h = '<div class="card vazio">Busque a loja pelo nome, rede, cidade ou código.<br><small>Com a localização ligada, as lojas perto de você aparecem aqui.</small></div>';
     else if (!lista.length) h = '<div class="card vazio">Nenhuma loja encontrada para essa busca.</div>';
     h += mostra.map(l => { const ob = lojaObj(l), ok = feita(ob), dd = distL(l);
       return `<div class="card loja" data-i="${L.indexOf(l)}"><div class="pin"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
         <div style="flex:1;min-width:0"><b>${esc(l[1])}</b><small>${esc([l[2], l[5], l[4]].filter(Boolean).join(' · '))}${l[0] ? ' · cód. ' + esc(l[0]) : ''}</small></div>
         ${isFinite(dd) ? `<span class="dist">${fmtDist(dd)}</span>` : ''}${ok ? '<span class="tag ok">Feita hoje</span>' : l[6] ? '<span class="tag minha">Loja Perfeita</span>' : ''}</div>`; }).join('');
-    if (lista.length > mostra.length) h += `<div class="mais">Mostrando ${mostra.length} de ${lista.length}. Refine a busca.</div>`;
+    if (lista.length > mostra.length) h += `<div class="mais">Mostrando ${mostra.length} de ${lista.length.toLocaleString('pt-BR')}. Busque para achar a sua loja.</div>`;
     $('listaLojas').innerHTML = (titulo ? `<div class="mais" style="text-align:left;padding:0 2px 2px">${titulo}</div>` : '') + h;
   }
   function escolherLoja(ob){
@@ -656,7 +658,7 @@
       aba('Base completa', [['Data', 'data', 12], ['Hora'], ['Código PDV', 'txt'], ['Loja'], ['Rede'], ['Canal'], ['UF'], ['Marca'], ['Produto'], ['Gramatura'], ['EAN', 'txt'], ['Encontrado'], ['Preço regular', 'rs'], ['Em promoção'], ['Preço promocional', 'rs'], ['Desconto %', 'dec'], ['Fora da banda'], ['Obs'], ['Distância da loja (m)', 'int'], ['Longe da loja']], R.base);
       const buf = await wb.xlsx.writeBuffer(), a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-      a.download = 'Pesquisa de Preco - Pizzas - ' + br(D.hoje).replace(/\//g, '-') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+      a.download = 'Pesquisa Spot Pricing - Pizzas - ' + br(D.hoje).replace(/\//g, '-') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
     } catch (e) { toast('Não consegui gerar o Excel: ' + e.message, 'erro'); }
     b.disabled = false; b.textContent = '⬇ Excel';
   }
@@ -697,12 +699,12 @@
   let ufMapa = '';
   function montaUf(){
     const ufs = [...new Set(D.lojas.map(l => l[4]).filter(Boolean))].sort();
-    $('cUf').innerHTML = '<option value="">📍 Perto de mim</option>' + ufs.map(u => `<option value="${u}">${u}</option>`).join('');
+    $('cUf').innerHTML = '<option value="">📍 Perto de mim</option><option value="TODAS">Todas as UFs</option>' + ufs.map(u => `<option value="${u}">${u}</option>`).join('');
   }
   function escopo(){
     const L = D.lojas.map((l, i) => ({ l, i })).filter(x => x.l[7] != null && x.l[8] != null);
+    if (ufMapa === 'TODAS' || (!ufMapa && !POS)) return L;
     if (ufMapa) return L.filter(x => x.l[4] === ufMapa);
-    if (!POS) return [];
     return L.filter(x => distL(x.l) < 30000).sort((a, b) => distL(a.l) - distL(b.l)).slice(0, 150);
   }
   function pesquisar(i){ irAba('coletar'); escolherLoja(lojaObj(D.lojas[i])); }
@@ -711,27 +713,29 @@
       <br>${ok ? '<span style="color:var(--verde);font-weight:700">✓ Pesquisada hoje</span>' : '<span style="color:var(--rosa);font-weight:700">Pendente hoje</span>'}${isFinite(d) ? ' · <span class="dist">' + fmtDist(d) + '</span>' : ''}
       <div class="pp"><button class="a1" onclick="pesquisar(${x.i})">${enviadaHoje(o) ? 'Corrigir' : 'Pesquisar'}</button><a class="a2" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}">Rota</a></div>`; }
   function renderCarteira(){
-    $('cUf').value = ufMapa;
+    $('cUf').value = ufMapa || (POS ? '' : 'TODAS');
     const c = escopo(), st = x => feita(lojaObj(x.l)) ? 'ok' : 'pend', ok = c.filter(x => st(x) === 'ok').length;
-    $('cTotL').textContent = ufMapa ? 'Lojas em ' + ufMapa : 'Lojas perto';
-    $('cTot').textContent = c.length; $('cOk').textContent = ok; $('cPend').textContent = c.length - ok;
+    const todas = ufMapa === 'TODAS' || (!ufMapa && !POS);
+    $('cTotL').textContent = todas ? 'Lojas' : ufMapa ? 'Lojas em ' + ufMapa : 'Lojas perto';
+    $('cTot').textContent = c.length.toLocaleString('pt-BR'); $('cOk').textContent = ok; $('cPend').textContent = c.length - ok;
     const lista = c.filter(x => cartF === 'todas' || st(x) === cartF).sort((a, b) => distL(a.l) - distL(b.l) || a.l[1].localeCompare(b.l[1], 'pt-BR'));
-    $('semCoord').classList.toggle('hidden', !!(ufMapa || POS));
-    $('semCoord').textContent = 'Ligue a localização (📍 Minha localização) para ver as lojas perto de você, ou escolha uma UF.';
+    $('semCoord').classList.toggle('hidden', !!POS);
+    $('semCoord').textContent = 'Toque em 📍 Minha localização para ver as lojas perto de você e a distância até cada uma.';
     $('listaCart').innerHTML = !c.length ? '' : !lista.length ? '<div class="card vazio">' + (cartF === 'pend' ? 'Todas as lojas daqui já foram pesquisadas hoje 🎉' : 'Nenhuma loja aqui.') + '</div>'
       : lista.slice(0, 60).map(x => { const o = lojaObj(x.l), d = distL(x.l), ok = st(x) === 'ok';
         return `<div class="card loja" data-i="${x.i}"><div class="pin" style="${ok ? 'background:#e3f4e5' : ''}"><svg viewBox="0 0 24 24" style="${ok ? 'stroke:var(--verde)' : ''}"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
           <div style="flex:1;min-width:0"><b>${esc(o.loja)}</b><small>${esc([o.rede, o.cidade, o.uf].filter(Boolean).join(' · '))}</small></div>
           ${isFinite(d) ? `<span class="dist">${fmtDist(d)}</span>` : ''}<button class="chip" data-ver="1" style="padding:6px 10px">Mapa</button><span class="tag ${ok ? 'ok' : 'cat'}">${ok ? 'Feita' : 'Pendente'}</span></div>`; }).join('')
-        + (lista.length > 60 ? `<div class="mais">Mostrando as 60 mais próximas de ${lista.length}.</div>` : '');
+        + (lista.length > 60 ? `<div class="mais">Mostrando 60 de ${lista.length.toLocaleString('pt-BR')}. Toque num ponto do mapa ou escolha uma UF.</div>` : '');
     carregaMapa().then(() => {
-      if (!MAPA) { MAPA = L.map('mapa', { zoomControl: true, attributionControl: true }); camada().addTo(MAPA); }
+      if (!MAPA) { MAPA = L.map('mapa', { zoomControl: true, attributionControl: true, preferCanvas: true }); camada().addTo(MAPA); }
       Object.values(MK).forEach(m => m.remove()); MK = {};
-      c.forEach(x => { const m = L.marker([x.l[7], x.l[8]], { icon: L.divIcon({ className: '', html: `<div class="pinM ${st(x)}"></div>`, iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -24] }) })
+      c.forEach(x => { const ok = st(x) === 'ok';   // bolinhas desenhadas em canvas: aguenta as ~3 mil lojas sem travar o celular
+        const m = L.circleMarker([x.l[7], x.l[8]], { radius: c.length > 400 ? 6 : 9, color: '#ffffff', weight: 2, fillColor: ok ? '#2e7d32' : '#c8102e', fillOpacity: .95 })
         .bindPopup(() => popup(x)).addTo(MAPA); MK[x.i] = m; });
       if (EU) { EU.remove(); EU = null; }
       if (POS) EU = L.marker([POS.lat, POS.lng], { icon: L.divIcon({ className: '', html: '<div class="eu"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), zIndexOffset: 1000 }).bindPopup('Você está aqui').addTo(MAPA);
-      const pts = c.map(x => [x.l[7], x.l[8]]).concat(POS && !ufMapa ? [[POS.lat, POS.lng]] : []);
+      const pts = c.map(x => [x.l[7], x.l[8]]).concat(POS && !todas && !ufMapa ? [[POS.lat, POS.lng]] : []);
       if (pts.length) MAPA.fitBounds(pts, { padding: [36, 36], maxZoom: 15 }); else MAPA.setView([-15.8, -47.9], 4);
       setTimeout(() => MAPA.invalidateSize(), 60);
     }).catch(() => { $('mapa').innerHTML = '<div class="vazio">Não consegui carregar o mapa. Confira a internet.</div>'; });
