@@ -249,7 +249,6 @@
       </div>
       <div class="abas">
         <button class="aba on" data-aba="coletar">Coletar</button>
-        <button class="aba" data-aba="carteira">Mapa</button>
         <button class="aba" data-aba="enviadas">Enviadas<em id="nEnv">0</em></button>
         <button class="aba" data-aba="resultados" id="abaRes">Resultados</button>
       </div>
@@ -305,20 +304,6 @@
         <div class="resumoS"><div><b id="okIt">0</b><small>itens</small></div><div><b id="okAch">0</b><small>encontrados</small></div><div><b id="okPro">0</b><small>em promoção</small></div></div>
         <button class="btn" id="btnOutra">Pesquisar outra loja</button>
       </div>
-    </div>
-
-    <!-- CARTEIRA + MAPA -->
-    <div id="vCart" class="hidden">
-      <div class="sec">Lojas no mapa</div>
-      <div class="cartTopo"><div class="card"><span id="cTotL">Lojas</span><b id="cTot">0</b></div><div class="card"><span>Pesquisadas hoje</span><b id="cOk" style="color:var(--verde)">0</b></div><div class="card"><span>Pendentes</span><b id="cPend" style="color:var(--rosa)">0</b></div></div>
-      <div class="mapa" id="mapa"></div>
-      <div class="barLoc">
-        <select class="in" id="cUf" style="width:auto;padding:7px 12px;font-size:13px;border-radius:30px;font-weight:700"></select>
-        <button class="chip" id="btnLocal">📍 Minha localização</button>
-        <button class="chip on" data-cf="pend">Pendentes</button><button class="chip" data-cf="todas">Todas</button><button class="chip" data-cf="ok">Pesquisadas</button>
-      </div>
-      <div id="semCoord" class="aviso hidden"></div>
-      <div class="lojas" id="listaCart" style="margin-top:12px"></div>
     </div>
 
     <!-- ENVIADAS -->
@@ -416,7 +401,7 @@
     $('tituloApp').textContent = D.config.titulo.replace(/^Pesquisa (de Preço|Spot)( · Pricing)?\s*·\s*/i, '') || 'Pizzas';
     $('quem').textContent = 'Merchandising · Catupiry®';
     $('avisoEncerrada').classList.toggle('hidden', D.config.ativa);
-    $('nEnv').textContent = D.coletas.length; montaUf();
+    $('nEnv').textContent = D.coletas.length;
     const rasc = lsGet(kRasc());
     loja = null; resp = {};
     if (rasc && rasc.data === D.hoje && rasc.loja) { loja = rasc.loja; resp = rasc.resp || {}; $('obs').value = rasc.obs || ''; }
@@ -430,10 +415,9 @@
   function irAba(a){
     abaAtual = a;
     document.querySelectorAll('.aba').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
-    ['vLoja', 'vItens', 'vOk', 'vCart', 'vEnviadas', 'vRes'].forEach(v => $(v).classList.add('hidden'));
+    ['vLoja', 'vItens', 'vOk', 'vEnviadas', 'vRes'].forEach(v => $(v).classList.add('hidden'));
     $('barra').classList.add('hidden');
     if (a === 'coletar') { if (loja) mostrarItens(); else mostrarLojas(); }
-    if (a === 'carteira') { $('vCart').classList.remove('hidden'); renderCarteira(); }
     if (a === 'enviadas') { $('vEnviadas').classList.remove('hidden'); renderEnviadas(); }
     if (a === 'resultados') { $('vRes').classList.remove('hidden'); carregarRes(); }
     window.scrollTo(0, 0);
@@ -620,14 +604,13 @@
     const grupo = (t, L) => L.length ? `<tr><td colspan="8" style="background:var(--bg2);font-family:var(--mono);font-size:10.5px;letter-spacing:2px;color:var(--rosa)">${t}</td></tr>${L.map(linha).join('')}` : '';
     $('resCorpo').innerHTML = `<div class="sec">Visão geral</div>
       <div class="kpis">${k('Pesquisas', R.totalVisitas, lojas + (lojas === 1 ? ' loja' : ' lojas'))}${k('Presença', pct(tot ? enc / tot : null), enc + ' de ' + tot + ' itens encontrados')}${k('Em promoção', pct(enc ? pro / enc : null), pro + ' itens com preço promocionado')}${k('Itens', P.length, 'Catupiry + concorrentes')}</div>
-      ${R.visitas.some(v => v.lat != null) ? '<div class="sec">Mapa das pesquisas</div><div class="mapa res" id="mapaRes"></div>' : ''}
       <div class="sec">Preço por item</div>
       ${R.totalVisitas ? `<div class="tabela"><table><tr><th>Produto</th><th class="n">Presença</th><th class="n">Regular médio</th><th class="n">Moda</th><th class="n">Mín – máx</th><th class="n">% promo</th><th class="n">Promo médio</th><th class="n">Fora da banda</th></tr>
         ${grupo('CATUPIRY', P.filter(i => !i.concorrente))}${grupo('CONCORRENTES', P.filter(i => i.concorrente))}</table></div>` : '<div class="card vazio">Nenhuma pesquisa no período.</div>'}
       ${R.visitas.length ? `<div class="sec">Pesquisas enviadas</div><div class="tabela"><table style="min-width:560px"><tr><th>Data</th><th>Loja</th><th>Rede</th><th>UF</th><th>Canal</th><th class="n">Encontrados</th><th class="n">Distância da loja</th></tr>
         ${R.visitas.map(v => `<tr><td class="mono">${br(v.data)}</td><td>${esc(v.loja)}</td><td>${esc(v.rede)}</td><td>${esc(v.uf)}</td><td>${esc(v.canal)}</td><td class="n">${v.achados}/${v.itens}</td><td class="n">${v.dist != null ? `<span style="color:${v.longe === 'SIM' ? 'var(--amarelo)' : 'var(--verde)'}">${fmtDist(v.dist)}</span>` : (v.longe === 'SEM GPS' ? '<span style="color:var(--sub2)">sem GPS</span>' : '—')}</td></tr>`).join('')}</table></div>` : ''}
       <div class="mais" style="margin-top:10px">Atualizado ${br(R.atualizado.slice(0, 10))} às ${R.atualizado.slice(11, 16)}</div>`;
-    mapaResultados();
+
   }
 
   /* Excel formatado: Calibri 10, cabeçalho preto com fonte branca, números e R$ no formato certo */
@@ -675,7 +658,7 @@
     if (geoPend) return; geoPend = true;
     navigator.geolocation.getCurrentPosition(p => {
       geoPend = false; POS = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() };
-      geoLoja(); if (abaAtual === 'carteira') { renderCarteira(); if (centralizar && MAPA) MAPA.setView([POS.lat, POS.lng], 14); }
+      geoLoja();
       if (!$('vLoja').classList.contains('hidden')) renderLojas();
     }, e => { geoPend = false; if (!silencioso) toast(e.code === 1 ? 'Permita o acesso à localização no navegador para ver a distância até as lojas.' : 'Não consegui pegar sua localização agora.', 'erro'); geoLoja(true); },
     { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
@@ -689,67 +672,7 @@
     el.textContent = d <= raio ? '📍 Você está na loja (' + fmtDist(d) + ')' : '⚠ Você está a ' + fmtDist(d) + ' da loja';
   }
 
-  /* ---------- Carteira + mapa (Leaflet, carregado só quando abre) ---------- */
-  let _lf = null;
-  function carregaMapa(){ if (window.L && L.map) return Promise.resolve(window.L); if (_lf) return _lf;
-    _lf = new Promise((ok, erro) => { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(c);
-      const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; s.onload = () => ok(window.L); s.onerror = () => { _lf = null; erro(new Error('mapa')); }; document.head.appendChild(s); }); return _lf; }
-  const camada = () => L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' });
-  /* Mapa: "Perto de mim" (as 150 lojas mais próximas, até 30 km) ou todas as lojas de uma UF */
-  let ufMapa = '';
-  function montaUf(){
-    const ufs = [...new Set(D.lojas.map(l => l[4]).filter(Boolean))].sort();
-    $('cUf').innerHTML = '<option value="">📍 Perto de mim</option><option value="TODAS">Todas as UFs</option>' + ufs.map(u => `<option value="${u}">${u}</option>`).join('');
-  }
-  function escopo(){
-    const L = D.lojas.map((l, i) => ({ l, i })).filter(x => x.l[7] != null && x.l[8] != null);
-    if (ufMapa === 'TODAS' || (!ufMapa && !POS)) return L;
-    if (ufMapa) return L.filter(x => x.l[4] === ufMapa);
-    return L.filter(x => distL(x.l) < 30000).sort((a, b) => distL(a.l) - distL(b.l)).slice(0, 150);
-  }
   function pesquisar(i){ irAba('coletar'); escolherLoja(lojaObj(D.lojas[i])); }
-  function popup(x){ const o = lojaObj(x.l), ok = feita(o), d = distL(x.l);
-    return `<b>${esc(o.loja)}</b><br><span style="color:var(--sub)">${esc([o.rede, o.cidade, o.uf].filter(Boolean).join(' · '))}</span>${o.end ? '<br><span style="color:var(--sub)">' + esc(o.end) + '</span>' : ''}
-      <br>${ok ? '<span style="color:var(--verde);font-weight:700">✓ Pesquisada hoje</span>' : '<span style="color:var(--rosa);font-weight:700">Pendente hoje</span>'}${isFinite(d) ? ' · <span class="dist">' + fmtDist(d) + '</span>' : ''}
-      <div class="pp"><button class="a1" onclick="pesquisar(${x.i})">${enviadaHoje(o) ? 'Corrigir' : 'Pesquisar'}</button><a class="a2" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}">Rota</a></div>`; }
-  function renderCarteira(){
-    $('cUf').value = ufMapa || (POS ? '' : 'TODAS');
-    const c = escopo(), st = x => feita(lojaObj(x.l)) ? 'ok' : 'pend', ok = c.filter(x => st(x) === 'ok').length;
-    const todas = ufMapa === 'TODAS' || (!ufMapa && !POS);
-    $('cTotL').textContent = todas ? 'Lojas' : ufMapa ? 'Lojas em ' + ufMapa : 'Lojas perto';
-    $('cTot').textContent = c.length.toLocaleString('pt-BR'); $('cOk').textContent = ok; $('cPend').textContent = c.length - ok;
-    const lista = c.filter(x => cartF === 'todas' || st(x) === cartF).sort((a, b) => distL(a.l) - distL(b.l) || a.l[1].localeCompare(b.l[1], 'pt-BR'));
-    $('semCoord').classList.toggle('hidden', !!POS);
-    $('semCoord').textContent = 'Toque em 📍 Minha localização para ver as lojas perto de você e a distância até cada uma.';
-    $('listaCart').innerHTML = !c.length ? '' : !lista.length ? '<div class="card vazio">' + (cartF === 'pend' ? 'Todas as lojas daqui já foram pesquisadas hoje 🎉' : 'Nenhuma loja aqui.') + '</div>'
-      : lista.slice(0, 60).map(x => { const o = lojaObj(x.l), d = distL(x.l), ok = st(x) === 'ok';
-        return `<div class="card loja" data-i="${x.i}"><div class="pin" style="${ok ? 'background:#e3f4e5' : ''}"><svg viewBox="0 0 24 24" style="${ok ? 'stroke:var(--verde)' : ''}"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
-          <div style="flex:1;min-width:0"><b>${esc(o.loja)}</b><small>${esc([o.rede, o.cidade, o.uf].filter(Boolean).join(' · '))}</small></div>
-          ${isFinite(d) ? `<span class="dist">${fmtDist(d)}</span>` : ''}<button class="chip" data-ver="1" style="padding:6px 10px">Mapa</button><span class="tag ${ok ? 'ok' : 'cat'}">${ok ? 'Feita' : 'Pendente'}</span></div>`; }).join('')
-        + (lista.length > 60 ? `<div class="mais">Mostrando 60 de ${lista.length.toLocaleString('pt-BR')}. Toque num ponto do mapa ou escolha uma UF.</div>` : '');
-    carregaMapa().then(() => {
-      if (!MAPA) { MAPA = L.map('mapa', { zoomControl: true, attributionControl: true, preferCanvas: true }); camada().addTo(MAPA); }
-      Object.values(MK).forEach(m => m.remove()); MK = {};
-      c.forEach(x => { const ok = st(x) === 'ok';   // bolinhas desenhadas em canvas: aguenta as ~3 mil lojas sem travar o celular
-        const m = L.circleMarker([x.l[7], x.l[8]], { radius: c.length > 400 ? 6 : 9, color: '#ffffff', weight: 2, fillColor: ok ? '#2e7d32' : '#c8102e', fillOpacity: .95 })
-        .bindPopup(() => popup(x)).addTo(MAPA); MK[x.i] = m; });
-      if (EU) { EU.remove(); EU = null; }
-      if (POS) EU = L.marker([POS.lat, POS.lng], { icon: L.divIcon({ className: '', html: '<div class="eu"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), zIndexOffset: 1000 }).bindPopup('Você está aqui').addTo(MAPA);
-      const pts = c.map(x => [x.l[7], x.l[8]]).concat(POS && !todas && !ufMapa ? [[POS.lat, POS.lng]] : []);
-      if (pts.length) MAPA.fitBounds(pts, { padding: [36, 36], maxZoom: 15 }); else MAPA.setView([-15.8, -47.9], 4);
-      setTimeout(() => MAPA.invalidateSize(), 60);
-    }).catch(() => { $('mapa').innerHTML = '<div class="vazio">Não consegui carregar o mapa. Confira a internet.</div>'; });
-  }
-  function mapaResultados(){
-    const pts = R.visitas.filter(v => v.lat != null && v.lng != null); if (!pts.length || !$('mapaRes')) return;
-    carregaMapa().then(() => {
-      if (MAPAR) { MAPAR.remove(); MAPAR = null; }
-      MAPAR = L.map('mapaRes'); camada().addTo(MAPAR);
-      pts.forEach(v => L.marker([v.lat, v.lng], { icon: L.divIcon({ className: '', html: `<div class="pinM ${v.longe === 'SIM' ? 'out' : 'ok'}"></div>`, iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -24] }) })
-        .bindPopup(`<b>${esc(v.loja)}</b><br><span style="color:var(--sub)">${esc(v.rede)} · ${esc(v.uf)}</span><br>${br(v.data)}<br>${v.achados}/${v.itens} encontrados${v.dist != null ? ' · a ' + fmtDist(v.dist) + ' da loja' : ''}`).addTo(MAPAR));
-      MAPAR.fitBounds(pts.map(v => [v.lat, v.lng]), { padding: [30, 30], maxZoom: 14 });
-    }).catch(() => {});
-  }
 
   /* ---------- Modal ---------- */
   function modal(h){ $('modalBox').innerHTML = h; $('modal').classList.remove('hidden'); }
@@ -790,12 +713,7 @@
     irAba('coletar'); escolherLoja(l ? lojaObj(l) : { cod: v.cod, loja: v.loja, rede: v.rede, canal: v.canal || '', uf: v.uf, cidade: v.cidade || '', lat: v.lat, lng: v.lng }); });
   ['rDe', 'rAte', 'rUf'].forEach(id => $(id).addEventListener('change', carregarRes));
   $('btnExcel').onclick = baixarExcel;
-  $('btnLocal').onclick = () => { ufMapa = ''; localizar(false, true); renderCarteira(); };
-  $('cUf').onchange = () => { ufMapa = $('cUf').value; renderCarteira(); };
-  document.querySelectorAll('[data-cf]').forEach(b => b.onclick = () => { cartF = b.dataset.cf; document.querySelectorAll('[data-cf]').forEach(x => x.classList.toggle('on', x === b)); renderCarteira(); });
-  $('listaCart').addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (!c) return; if (e.target.closest('[data-rota]')) return;
-    if (e.target.closest('[data-ver]') && MAPA) { const l = D.lojas[+c.dataset.i]; MAPA.setView([l[7], l[8]], 16); const m = MK[+c.dataset.i]; if (m) m.openPopup(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    pesquisar(+c.dataset.i); });
+
   $('modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('[data-fecha]')) fecharModal(); });
 
   /* Login automático: o deste app ou o do Portal (merchan.sso, mesmo site) */
