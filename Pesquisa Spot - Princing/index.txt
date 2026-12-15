@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pesquisa de Preço · Catupiry</title>
+<title>Pesquisa Spot · Pricing | Catupiry®</title>
 <meta name="theme-color" content="#003a70">
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -231,7 +231,7 @@
   <div class="lTopo">
     <div class="hd"><img data-logo alt="Catupiry"><div class="m">A MARCA<br>QUE CONECTA<br>GERAÇÕES</div></div>
     <div class="kick">Merchandising · Catupiry®</div>
-    <h1 id="tituloLogin">Pesquisa<br>de preço</h1>
+    <h1 id="tituloLogin">Pesquisa Spot<br>Pricing</h1>
     <p>Colete o <b>preço regular</b> e o <b>preço promocionado</b> das pizzas Catupiry e dos concorrentes.</p>
   </div>
   <div class="onda"></div>
@@ -244,7 +244,7 @@
     <div class="wrap">
       <div class="topo">
         <img data-logo alt="">
-        <div class="t"><small>Pesquisa de preço</small><b id="tituloApp">Pizzas</b><span id="quem"></span></div>
+        <div class="t"><small>Pesquisa Spot · Pricing</small><b id="tituloApp">Pizzas</b><span id="quem"></span></div>
 
       </div>
       <div class="abas">
@@ -414,7 +414,7 @@
 
   function abrirApp(){
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
-    $('tituloApp').textContent = D.config.titulo.replace(/^Pesquisa de Preço\s*·\s*/i, '') || 'Pizzas';
+    $('tituloApp').textContent = D.config.titulo.replace(/^Pesquisa (de Preço|Spot)( · Pricing)?\s*·\s*/i, '') || 'Pizzas';
     $('quem').textContent = 'Merchandising · Catupiry®';
     $('avisoEncerrada').classList.toggle('hidden', D.config.ativa);
     $('nEnv').textContent = D.coletas.length; montaUf();
@@ -656,7 +656,7 @@
       aba('Base completa', [['Data', 'data', 12], ['Hora'], ['Código PDV', 'txt'], ['Loja'], ['Rede'], ['Canal'], ['UF'], ['Marca'], ['Produto'], ['Gramatura'], ['EAN', 'txt'], ['Encontrado'], ['Preço regular', 'rs'], ['Em promoção'], ['Preço promocional', 'rs'], ['Desconto %', 'dec'], ['Fora da banda'], ['Obs'], ['Distância da loja (m)', 'int'], ['Longe da loja']], R.base);
       const buf = await wb.xlsx.writeBuffer(), a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-      a.download = 'Pesquisa de Preco - Pizzas - ' + br(D.hoje).replace(/\//g, '-') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+      a.download = 'Pesquisa Spot Pricing - Pizzas - ' + br(D.hoje).replace(/\//g, '-') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
     } catch (e) { toast('Não consegui gerar o Excel: ' + e.message, 'erro'); }
     b.disabled = false; b.textContent = '⬇ Excel';
   }
